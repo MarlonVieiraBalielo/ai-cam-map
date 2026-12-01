@@ -1,0 +1,95 @@
+/* Identidade visual compartilhada (painel do gerente e tela do garçom).
+   Fundo claro, texto grafite e verde nas ações.
+   Fontes locais (SIL OFL) para funcionar sem internet. */
+@font-face {
+  font-family: "Fraunces";
+  src: url("/static/fonts/fraunces-latin-wght-normal.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/static/fonts/inter-latin-wght-normal.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --bg: #f7f2ea;
+  --card: #fffdf9;
+  --soft: #efe7da;
+  --line: #e2d8c8;
+  --txt: #222a24;
+  --mut: #505b52;
+  --brand: #8c2f2b;
+  --brand-dark: #6e2320;
+  --on-brand: #ffffff;
+  --ok: #3f6b3a;
+  --ok-bg: #e6efe3;
+  --warn: #80500f;
+  --warn-bg: #f6ead2;
+  --bad: #b3261e;
+  --bad-bg: #f8e1de;
+  --info: #2f5d8a;
+  --radius: 10px;
+  --shadow: 0 2px 8px rgb(24 40 30 / 8%);
+  --f-title: "Fraunces", Georgia, "Times New Roman", serif;
+  --f-text: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--txt);
+  font-family: var(--f-text);
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2 { font-family: var(--f-title); font-weight: 600; letter-spacing: -0.01em; }
+
+.icone { flex-shrink: 0; vertical-align: -3px; }
+
+.brand { display: flex; align-items: center; gap: 10px; flex: 1; margin: 0; font-size: 20px; }
+.brand-mark {
+  flex-shrink: 0;
+  width: 34px; height: 34px; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--brand); color: var(--on-brand);
+}
+
+.pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 600; padding: 3px 7px; border-radius: 6px;
+  background: var(--bad-bg); color: var(--bad);
+}
+.pill[hidden] { display: none; }
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.pill.on { background: var(--ok-bg); color: var(--ok); }
+
+select, input, button {
+  font: inherit; color: var(--txt); background: var(--card);
+  min-height: 44px; max-width: 100%;
+  border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px;
+}
+select, input { font-size: 16px; min-width: 0; }
+button { min-width: 44px; justify-content: center; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
+button:hover:not(:disabled) { background: var(--soft); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+button.primary { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+button.primary:hover:not(:disabled) { background: var(--brand-dark); }
+button.danger { background: var(--card); border-color: var(--bad); color: var(--bad); }
+
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* Selo de status: círculo com fundo suave e ícone na cor do nível. */
+.st-badge {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 40px; height: 40px; border-radius: 50%;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+  transition: color .3s, background-color .3s;
+}
+.st-badge .icone { vertical-align: 0; }

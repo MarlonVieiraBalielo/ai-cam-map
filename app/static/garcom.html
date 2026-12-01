@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="/manifest.webmanifest">
+<title>Garçom — Salão</title>
+<link rel="stylesheet" href="/static/theme.css">
+<style>
+  body { padding:0 env(safe-area-inset-right) calc(84px + env(safe-area-inset-bottom)) env(safe-area-inset-left); }
+  header, #list { width:min(100%, 600px); margin-inline:auto; }
+  header { position:sticky; top:0; z-index:5; background:var(--card); padding:calc(10px + env(safe-area-inset-top)) 16px 10px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; border-bottom:1px solid var(--line); }
+  header .brand { font-size:clamp(17px, 5vw, 20px); }
+  #enable { display:flex; width:100%; min-height:48px; padding:10px 16px; font-weight:700; }
+  #enable.done { background:var(--card); border-color:var(--line); color:var(--txt); }
+  .alert-controls { position:fixed; inset:auto 0 0; z-index:6; padding:8px max(16px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background:var(--card); border-top:1px solid var(--line); }
+  .alert-controls button { max-width:568px; margin-inline:auto; }
+  @media (min-width: 601px) {
+    .alert-controls { width:600px; margin-inline:auto; }
+  }
+  #list { padding:12px 16px; }
+  @media (min-width: 800px) {
+    header, #list, .alert-controls { width:min(100%, 1120px); }
+    #list { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
+    #vazio { grid-column:1 / -1; }
+  }
+  .card { padding:16px 12px; margin-bottom:8px; background:var(--card); border:1px solid var(--line); border-radius:var(--radius); display:grid; grid-template-columns:auto minmax(0, 1fr) auto; gap:4px 12px; align-items:center; }
+  .card .st-badge { width:36px; height:36px; }
+  .card .nome { overflow-wrap:anywhere; font-family:var(--f-title); font-size:22px; font-weight:600; }
+  .card .st { color:var(--mut); font-size:14px; }
+  .card .tempo { font-size:clamp(24px, 6vw, 32px); font-weight:600; font-variant-numeric:tabular-nums; text-align:right; }
+  .card.vermelho { background:var(--bad-bg); }
+  @media (min-width: 800px) {
+    .card { margin-bottom:0; }
+  }
+  .card button { grid-column:1 / -1; justify-content:center; margin-top:8px; min-height:48px; padding:10px 16px; font-size:14px; font-weight:700; letter-spacing:.04em; border:0; background:var(--brand); color:var(--on-brand); }
+  .card button:hover:not(:disabled) { background:var(--brand-dark); }
+  .card button:disabled { background:transparent; border:1px solid var(--line); color:var(--mut); opacity:1; }
+  #vazio { color:var(--mut); text-align:center; padding:40px 20px; }
+  #overlay { display:none; position:fixed; inset:0; z-index:20; flex-direction:column; align-items:center; text-align:center; padding:calc(24px + env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); overflow-y:auto; justify-content:safe center; background:var(--bad); color:var(--on-brand); }
+  #overlay.amarelo { background:var(--warn-bg); color:var(--txt); }
+  #overlay.revisit { background:#6e4a8a; }
+  #overlay.show { display:flex; }
+  #overlay h2 { max-width:600px; overflow-wrap:anywhere; font-size:clamp(24px, 7vw, 34px); margin:16px 0 28px; line-height:1.15; }
+  #overlay button { font-size:20px; padding:16px 36px; border-radius:var(--radius); border:0; font-weight:600; background:var(--card); color:var(--txt); }
+</style>
+</head>
+<body>
+<header><h1 class="brand"><span class="brand-mark" data-icon="utensils" data-size="18"></span><span>Atendimento</span></h1><span id="conn" class="pill" role="status">Conectando</span><button type="button" onclick="sair()">Sair</button></header>
+<main id="list"><div id="vazio" role="status">Carregando mesas</div></main>
+<div class="alert-controls"><button id="enable" class="primary" data-icon="bell">Ativar alertas</button></div>
+
+<div id="overlay" role="alert"><span data-icon="alert" data-size="32"></span><h2 id="ovmsg"></h2><button id="ovok">Entendi</button></div>
+
+<script src="/static/common.js"></script>
+<script src="/static/icons.js"></script>
+<script>
+fillIcons();
+const list = document.getElementById("list");
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+const overlay = document.getElementById("overlay");
+let audioCtx = null, repeatTimer = null, enabled = false;
+
+// ---- som / vibração / notificação ------------------------------------------------
+function beep(freq = 880, dur = 0.18, when = 0) {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime + when;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = "square"; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.4, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function alarm(level) {
+  if (level === "vermelho") { [0, 0.25, 0.5].forEach((w) => beep(990, 0.18, w)); }
+  else { beep(660, 0.2, 0); beep(660, 0.2, 0.3); }
+  if (navigator.vibrate) navigator.vibrate(level === "vermelho" ? [400, 150, 400, 150, 600] : [250, 120, 250]);
+}
+function unlockAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (AC && !audioCtx) audioCtx = new AC();
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+}
+document.addEventListener("click", unlockAudio);
+document.addEventListener("touchstart", unlockAudio, { passive: true });
+
+document.getElementById("enable").onclick = async (e) => {
+  unlockAudio(); beep(660, 0.15);
+  if (navigator.vibrate) navigator.vibrate(200);
+  if ("Notification" in window && Notification.permission === "default") {
+    try { await Notification.requestPermission(); } catch (_) {}
+  }
+  try { if ("wakeLock" in navigator) await navigator.wakeLock.request("screen"); } catch (_) {}
+  enabled = true;
+  e.currentTarget.innerHTML = icon("ok") + "Testar alertas";
+  e.currentTarget.classList.add("done");
+};
+
+function notify(msg) {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  try { new Notification("Atendimento", { body: msg, tag: "mesa", vibrate: [300, 100, 300] }); } catch (_) {}
+}
+
+function showAlert(a) {
+  document.getElementById("ovmsg").textContent = a.message;
+  overlay.className = "show " + (a.level === "amarelo" ? "amarelo" : a.level === "revisit" ? "revisit" : "");
+  clearInterval(repeatTimer);
+  alarm(a.level);
+  let n = 0;
+  if (a.level === "vermelho") repeatTimer = setInterval(() => { if (++n > 6) clearInterval(repeatTimer); else alarm("vermelho"); }, 3000);
+  notify(a.message);
+}
+document.getElementById("ovok").onclick = () => { overlay.className = ""; clearInterval(repeatTimer); if (navigator.vibrate) navigator.vibrate(0); };
+
+// ---- lista de mesas ---------------------------------------------------------------
+function render(tables) {
+  if (!tables.length) { list.innerHTML = '<div id="vazio">Sem mesas no mapa.</div>'; return; }
+  const canAttend = (t) => t.state === "aguardando" || (t.state === "atendida" && t.revisit_due);
+  list.innerHTML = "";
+  for (const t of tables) {
+    const c = document.createElement("div");
+    c.className = "card " + t.level;
+    c.style.setProperty("--c", COLORS[t.level]);
+    const tempo = t.state === "livre" ? "—" : fmtClock(t.elapsed_s);
+    const sub = t.state === "atendida" ? (t.revisit_due ? "Desde o ?ltimo atendimento" : "Desde o atendimento") :
+                t.state === "aguardando" ? "Desde a chegada" : "";
+    c.innerHTML = `${statusBadge(t.level, 24)}<div><div class="nome">${esc(t.name)}</div><div class="st">${LEVEL_TEXT[t.level]}${sub && t.state !== "livre" ? " / " + sub : ""}</div></div><div class="tempo">${tempo}</div>`;
+    const b = document.createElement("button");
+    b.textContent = t.state === "atendida" && t.revisit_due ? "REVISITEI" : "ATENDI";
+    b.disabled = !canAttend(t);
+    b.onclick = async () => { b.disabled = true; if (navigator.vibrate) navigator.vibrate(60); try { await api(`/api/tables/${t.id}/atendi`, "POST"); } catch (_) {} };
+    c.appendChild(b);
+    list.appendChild(c);
+  }
+}
+
+const conn = document.getElementById("conn");
+connectWS({
+  status: (ok) => { conn.textContent = ok ? "Conectado" : "Sem conexão"; conn.className = "pill" + (ok ? " on" : ""); },
+  state: (m) => render(m.tables),
+  alert: (a) => showAlert(a),
+});
+</script>
+</body>
+</html>

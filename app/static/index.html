@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Painel do Gerente — Salão</title>
+<link rel="stylesheet" href="/static/theme.css">
+<style>
+  header { display:flex; gap:10px 14px; align-items:center; padding:calc(12px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left)); background:var(--card); border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header .hint { display:flex; align-items:center; gap:8px; }
+  header .brand { font-size:24px; }
+  header > * { min-width:0; overflow-wrap:anywhere; }
+  header select { max-width:180px; }
+  main { display:grid; grid-template-columns:minmax(0, 1fr); gap:20px; max-width:1280px; margin:auto; padding:16px max(16px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  main > section, main > aside { display:contents; }
+  .camera-box { order:0; }
+  .tables-box { order:1; }
+  .history-box { order:2; }
+  .access-box { order:3; }
+  @media (min-width: 901px) {
+    main { grid-template-columns:minmax(0, 1.5fr) minmax(320px, 1fr); gap:28px; padding:24px 32px; }
+    main > section, main > aside { display:block; min-width:0; }
+  }
+  .box { min-width:0; }
+  .camera-box, .tables-box { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:clamp(12px, 2vw, 20px); }
+  .secondary { padding-top:16px; border-top:1px solid var(--line); }
+  @media (min-width: 901px) {
+    .secondary { margin-top:24px; }
+  }
+  .box h2 { display:flex; align-items:center; gap:7px; margin:0 0 12px; font-size:22px; }
+  .secondary h2 { font-size:19px; }
+  #tables { border-top:1px solid var(--line); }
+  #tables > .hint { padding:12px 0; }
+  #stage { position:relative; width:100%; line-height:0; background:#1c1714; border-radius:8px; overflow:hidden; }
+  #stage img { width:100%; display:block; }
+  #editcv { position:absolute; inset:0; width:100%; height:100%; display:none; cursor:crosshair; touch-action:manipulation; }
+  #stage.editing #editcv { display:block; }
+  #camerr { color:var(--warn); font-size:13px; margin-top:6px; overflow-wrap:anywhere; }
+  #camerr:empty { display:none; }
+  .trow { display:grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap:10px; align-items:center; padding:12px 0; border-top:1px solid var(--line); }
+  .trow:first-of-type { border-top:0; }
+  .trow.vermelho .n { color:var(--bad); }
+  .trow .n { overflow-wrap:anywhere; font-family:var(--f-title); font-size:17px; font-weight:600; }
+  .trow .s { color:var(--mut); font-size:13px; margin-top:2px; }
+  .trow .t { font-size:clamp(18px, 5vw, 24px); font-weight:600; text-align:right; }
+  .acts { grid-column:1 / -1; display:flex; gap:8px; flex-wrap:wrap; }
+  .acts button { padding:4px 10px; font-size:12px; }
+  .history-scroll { overflow-x:auto; }
+  table.h { width:100%; min-width:420px; overflow-wrap:anywhere; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
+  table.h th, table.h td { text-align:left; padding:8px 6px; border-top:1px solid var(--line); }
+  table.h th { color:var(--mut); font-weight:600; font-size:12px; border-top:0; }
+  #qrbox { display:flex; gap:14px; align-items:center; }
+  #qrbox img { width:88px; height:88px; flex-shrink:0; background:#fff; border:1px solid var(--line); border-radius:8px; padding:4px; }
+  #qrbox code { overflow-wrap:anywhere; font-size:13px; color:var(--brand); }
+  #qrbox > div { min-width:0; }
+  @media (max-width: 360px) {
+    #qrbox { align-items:flex-start; flex-direction:column; }
+  }
+  .hint { color:var(--mut); font-size:13px; }
+  #edpanel { display:none; margin-top:10px; gap:8px; flex-wrap:wrap; align-items:center; }
+  #edpanel.show { display:flex; }
+  .edlist { margin-top:8px; font-size:13px; width:100%; }
+  #edhint { overflow-wrap:anywhere; }
+  #edname { flex:1 1 100%; }
+  .edlist div { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 0; border-top:1px solid var(--line); }
+  .edlist div > input { flex:1 1 140px; }
+  .edlist input[type="number"] { width:76px; }
+  .edlist label { display:flex; align-items:center; gap:6px; }
+  @media (max-width: 480px) {
+    header .brand { flex-basis:100%; }
+    header select { max-width: min(150px, 48vw); }
+    #btnEdit, #edclose { width:100%; }
+    .edlist div > input { flex-basis:100%; }
+  }
+  .toast { position:sticky; bottom:env(safe-area-inset-bottom); margin:0 12px env(safe-area-inset-bottom) auto; display:none; align-items:center; gap:10px; background:var(--bad); color:var(--on-brand); padding:14px 18px; border-radius:var(--radius); max-width:380px; overflow-wrap:anywhere; font-weight:600; box-shadow:var(--shadow); z-index:9; }
+  .toast { pointer-events:none; }
+  .toast span { min-width:0; }
+  .toast.amarelo { background:var(--warn); }
+</style>
+</head>
+<body>
+<header>
+  <h1 class="brand"><span class="brand-mark" data-icon="utensils" data-size="18"></span><span>Painel do Gerente</span></h1>
+  <label class="hint">Perfil <select id="preset"></select></label>
+  <span id="cam" class="pill" role="status">Conectando à câmera</span>
+  <span id="conn" class="pill" role="status">Conectando</span>
+  <span id="integ" class="pill" hidden></span>
+  <button type="button" onclick="sair()">Sair</button>
+</header>
+
+<main>
+  <section>
+    <div class="box camera-box">
+      <h2>Câmera do salão</h2>
+      <div id="stage"><img id="video" alt="vídeo ao vivo"><canvas id="editcv"></canvas></div>
+      <div id="camerr" role="status"></div>
+      <div style="margin-top:8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <button id="btnEdit" data-icon="pencil" data-size="15">Mapear mesas</button>
+        <span class="hint" id="edhint" role="status"></span>
+      </div>
+      <div id="edpanel">
+        <input id="edname" aria-label="Nome da mesa" placeholder="Mesa 1" autocomplete="off">
+        <button id="edclose" class="primary">Adicionar mesa</button>
+        <button id="edundo">Desfazer ponto</button>
+        <button id="edsave" class="primary" data-icon="save" data-size="15">Salvar mapa</button>
+        <button id="edcancel">Cancelar</button>
+        <div class="edlist" id="edlist"></div>
+      </div>
+    </div>
+
+    <div class="box secondary history-box">
+      <h2 id="hist-title"><span data-icon="history" data-size="15"></span>Histórico de atendimento</h2>
+      <div class="history-scroll" tabindex="0" role="region" aria-labelledby="hist-title">
+        <table class="h">
+          <thead><tr><th>Mesa</th><th>Sentou</th><th>Atendida</th><th>Espera</th><th>Saiu</th><th>Alerta</th></tr></thead>
+          <tbody id="hist"><tr><td colspan="6" class="hint">Carregando histórico</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <aside>
+    <div class="box tables-box">
+      <h2><span data-icon="utensils" data-size="15"></span>Mesas</h2>
+      <div id="tables"><div class="hint" role="status">Carregando mesas</div></div>
+    </div>
+    <div class="box secondary access-box">
+      <h2><span data-icon="phone" data-size="15"></span>Tela do garçom</h2>
+      <div id="qrbox"><img src="/qr.png" alt="QR code de acesso da equipe"><div><div class="hint">Abra no celular, no mesmo Wi-Fi.</div><code id="url"></code></div></div>
+    </div>
+  </aside>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="/static/common.js"></script>
+<script src="/static/icons.js"></script>
+<script>
+fillIcons();
+const $ = (id) => document.getElementById(id);
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+$("video").src = "/video";
+
+// ---------------------------------------------------------------- estado ao vivo
+let tablesState = [], lastTablesKey = "";
+function renderTables(tables) {
+  tablesState = tables;
+  const el = $("tables");
+  if (!tables.length) { el.innerHTML = '<div class="hint">Sem mesas no mapa.</div>'; return; }
+  el.innerHTML = tables.map((t) => {
+    const tempo = t.state === "livre" ? "Livre" : fmtClock(t.elapsed_s);
+    const can = t.state === "aguardando" || (t.state === "atendida" && t.revisit_due);
+    return `<div class="trow ${t.level}" style="--c:${COLORS[t.level]}">
+      ${statusBadge(t.level)}
+      <div><div class="n">${esc(t.label)} — ${esc(t.name)}</div><div class="s">${LEVEL_TEXT[t.level]}${t.simulated ? " (simulação)" : ""}</div></div>
+      <div class="t">${tempo}</div>
+      <div class="acts">
+        <button onclick="act('${t.id}','simular')">${t.simulated ? "Parar simulação" : "Simular"}</button>
+        <button onclick="adv('${t.id}',30)">+30 s</button>
+        <button onclick="adv('${t.id}',300)">+5 min</button>
+        <button onclick="act('${t.id}','atendi')" ${can ? "" : "disabled"}>Atendi</button>
+        <button onclick="act('${t.id}','resetar')">Zerar</button>
+      </div></div>`;
+  }).join("");
+}
+async function act(id, what) { try { await api(`/api/tables/${id}/${what}`, "POST", {}); } catch (e) { console.error(e); } }
+async function adv(id, s) { try { await api(`/api/tables/${id}/avancar`, "POST", { seconds: s }); } catch (e) { console.error(e); } }
+
+function toast(a) {
+  const t = $("toast");
+  t.innerHTML = icon(a.level === "vermelho" || a.level === "amarelo" ? "alert" : "bell", 20) + "<span>" + esc(a.message) + "</span>";
+  t.className = "toast " + (a.level === "amarelo" ? "amarelo" : "");
+  t.style.display = "flex";
+  clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = "none"), 8000);
+  loadHist();
+}
+
+connectWS({
+  status: (ok) => { $("conn").textContent = ok ? "Conectado" : "Sem conexão"; $("conn").className = "pill" + (ok ? " on" : ""); },
+  state: (m) => {
+    if (!editing) renderTables(m.tables);
+    const c = m.camera;
+    $("cam").textContent = c.connected ? `Câmera ${c.source} (${c.fps} fps)` : "Sem câmera (simulação)";
+    $("cam").className = "pill" + (c.connected ? " on" : "");
+    $("camerr").textContent = c.detector_error ? "Detector com erro: " + c.detector_error : (c.error || "");
+    if ($("preset").value !== m.preset) $("preset").value = m.preset;
+    const ig = m.integracao || {};
+    $("integ").hidden = !ig.ligada;
+    $("integ").textContent = ig.ok ? "app da equipe conectado" : "app da equipe: " + (ig.erro || "conectando");
+    $("integ").className = "pill" + (ig.ok ? " on" : "");
+  },
+  alert: toast,
+});
+
+// ---------------------------------------------------------------- preset / info / histórico
+(async () => {
+  const info = await api("/api/info");
+  $("url").textContent = info.garcom_url;
+  $("preset").innerHTML = info.presets.map((p) => `<option>${p}</option>`).join("");
+  $("preset").value = info.preset;
+})();
+$("preset").onchange = () => api("/api/preset", "POST", { name: $("preset").value });
+
+const fmtT = (ts) => (ts ? new Date(ts * 1000).toLocaleTimeString("pt-BR") : "—");
+async function loadHist() {
+  try {
+    const { visitas } = await api("/api/historico?limit=20");
+    $("hist").innerHTML = visitas.map((v) => `<tr><td>${esc(v.mesa_nome)}</td><td>${fmtT(v.sentou_em)}</td><td>${fmtT(v.atendida_em)}</td>
+      <td>${v.espera_s != null ? fmtClock(v.espera_s) : "—"}</td><td>${v.saiu_em && v.saiu_em !== v.sentou_em ? fmtT(v.saiu_em) : "—"}</td><td>${v.alerta_max}</td></tr>`).join("")
+      || '<tr><td colspan="6" class="hint">Nenhum atendimento registrado.</td></tr>';
+  } catch (_) {}
+}
+loadHist(); setInterval(loadHist, 10000);
+
+// ---------------------------------------------------------------- editor de zonas
+let editing = false, edTables = [], cur = [];
+const cv = $("editcv"), ctx2 = cv.getContext("2d");
+
+function sizeCanvas() { const r = $("stage").getBoundingClientRect(); cv.width = r.width; cv.height = r.height; drawEd(); }
+function drawEd() {
+  ctx2.clearRect(0, 0, cv.width, cv.height);
+  const W = cv.width, H = cv.height;
+  edTables.forEach((t) => {
+    ctx2.beginPath(); t.polygon.forEach(([x, y], i) => (i ? ctx2.lineTo(x * W, y * H) : ctx2.moveTo(x * W, y * H))); ctx2.closePath();
+    ctx2.fillStyle = "rgba(60,190,80,.30)"; ctx2.fill(); ctx2.lineWidth = 3; ctx2.strokeStyle = "#3cbe50"; ctx2.stroke();
+    const cx = t.polygon.reduce((a, p) => a + p[0], 0) / t.polygon.length * W, cy = t.polygon.reduce((a, p) => a + p[1], 0) / t.polygon.length * H;
+    ctx2.fillStyle = "#fff"; ctx2.font = "bold 16px sans-serif"; ctx2.textAlign = "center"; ctx2.fillText(t.name, cx, cy);
+  });
+  if (cur.length) {
+    ctx2.beginPath(); cur.forEach(([x, y], i) => (i ? ctx2.lineTo(x * W, y * H) : ctx2.moveTo(x * W, y * H)));
+    ctx2.lineWidth = 2; ctx2.strokeStyle = "#ffd700"; ctx2.stroke();
+    cur.forEach(([x, y]) => { ctx2.beginPath(); ctx2.arc(x * W, y * H, 5, 0, 7); ctx2.fillStyle = "#ffd700"; ctx2.fill(); });
+  }
+}
+function renderEdList() {
+  $("edlist").innerHTML = edTables.map((t, i) => `<div><input aria-label="Nome da mesa" autocomplete="off" value="${esc(t.name)}" onchange="edTables[${i}].name=this.value;drawEd()"><label class="hint">Nº no cardápio <input type="number" inputmode="numeric" autocomplete="off" min="1" max="999" value="${t.mesa ?? ""}" placeholder="${(t.name.match(/\d+/) || [""])[0]}" onchange="edTables[${i}].mesa=this.value?Number(this.value):null"></label><button class="danger" onclick="edTables.splice(${i},1);renderEdList();drawEd()">Remover</button></div>`).join("");
+  $("edname").placeholder = "Mesa " + (edTables.length + 1);
+}
+function closePoly() {
+  if (cur.length < 3) { $("edhint").textContent = "Marque pelo menos 3 pontos."; return; }
+  edTables.push({ name: $("edname").value.trim() || "Mesa " + (edTables.length + 1), polygon: cur });
+  cur = []; $("edname").value = ""; renderEdList(); drawEd(); $("edhint").textContent = "Mesa adicionada ao mapa.";
+}
+cv.addEventListener("click", (e) => {
+  const r = cv.getBoundingClientRect();
+  cur.push([(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]); drawEd();
+});
+cv.addEventListener("dblclick", () => { cur.pop(); closePoly(); }); // duplo clique fecha (remove o ponto duplicado)
+$("edclose").onclick = closePoly;
+$("edundo").onclick = () => { cur.pop(); drawEd(); };
+$("btnEdit").onclick = async () => {
+  if (editing) return;
+  editing = true;
+  const { tables } = await api("/api/tables");
+  edTables = tables.map((t) => ({ id: t.id, name: t.name, polygon: t.polygon, mesa: t.mesa ?? null })); cur = [];
+  $("stage").classList.add("editing"); $("edpanel").classList.add("show");
+  $("edhint").textContent = "Toque nos cantos da mesa e depois em Adicionar mesa.";
+  sizeCanvas(); renderEdList();
+};
+function stopEdit() { editing = false; $("stage").classList.remove("editing"); $("edpanel").classList.remove("show"); $("edhint").textContent = ""; renderTables(tablesState); }
+$("edcancel").onclick = stopEdit;
+$("edsave").onclick = async () => {
+  if (cur.length >= 3) closePoly();
+  try { await api("/api/tables", "PUT", { tables: edTables }); stopEdit(); $("edhint").textContent = "Mapa salvo."; }
+  catch (e) { $("edhint").textContent = "Erro ao salvar: " + e.message; }
+};
+window.addEventListener("resize", () => editing && sizeCanvas());
+$("video").addEventListener("load", () => editing && sizeCanvas());
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+# Configuração do Salão. Reinicie o sistema após editar.
+# (O preset também pode ser trocado ao vivo no painel do gerente.)
+
+# Preset ativo: "demo" (testes rápidos) ou "restaurante" (uso real).
+preset: demo
+
+presets:
+  demo:
+    yellow_after_s: 20     # T1: alerta AMARELO após 20 s sem atendimento
+    red_after_s: 40        # T2: alerta VERMELHO após 40 s
+    occupy_after_s: 3      # presença contínua para a mesa virar OCUPADA
+    free_after_s: 5        # ausência contínua para a mesa voltar a LIVRE
+  restaurante:
+    yellow_after_s: 180    # 3 min
+    red_after_s: 300       # 5 min
+    occupy_after_s: 15
+    free_after_s: 60
+
+# Depois de atendida: avisar "revisitar" (pedir conta / novo pedido) após X segundos.
+# 0 = desligado (padrão).
+revisit_after_s: 0
+
+# Repetir o alerta VERMELHO a cada X segundos enquanto ninguém atender (cooldown).
+# 0 = não repete (padrão: cada alerta dispara uma única vez por ocupação).
+reminder_every_s: 0
+
+camera:
+  source: 0          # índice da webcam, caminho de vídeo (ex.: data/test_video.mp4) ou URL rtsp://
+  process_fps: 6     # quadros analisados por segundo (5-10 roda bem em notebook sem GPU)
+  width: 960         # largura máxima do frame processado
+
+detector:
+  kind: yolo         # yolo | synthetic (só p/ vídeo de teste) | none (só simulação)
+  model: yolov8n.pt  # modelo leve, roda em CPU
+  conf: 0.35
+  imgsz: 640
+
+server:
+  host: 0.0.0.0      # 0.0.0.0 = acessível pelo celular na mesma rede
+  port: 8000
+
+history_db: data/history.db

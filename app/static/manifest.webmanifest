@@ -1,0 +1,9 @@
+{
+  "name": "Garçom — Salão",
+  "short_name": "Garçom",
+  "start_url": "/garcom",
+  "display": "standalone",
+  "background_color": "#111418",
+  "theme_color": "#111418",
+  "icons": []
+}
